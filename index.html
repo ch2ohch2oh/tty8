@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>tty8</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <aside id="rail">
+        <div class="band rail-band" data-tauri-drag-region>
+          <div class="band-actions">
+            <button class="icon-btn" data-action="new-tab" title="New Tab  ⌘T">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+            <button class="icon-btn" data-action="toggle-rail" title="Toggle Sidebar  ⌘\">
+              <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path class="fill" d="M6.5 7.5h3v9h-3z" /><path d="M10 4.5v15" /></svg>
+            </button>
+          </div>
+        </div>
+        <label class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+          <input id="search" type="text" placeholder="Search tabs…" spellcheck="false" autocomplete="off" />
+        </label>
+        <nav id="tabs"></nav>
+        <div id="rail-resizer"></div>
+      </aside>
+      <main id="main">
+        <div class="band main-band" data-tauri-drag-region>
+          <div class="band-actions collapsed-only">
+            <button class="icon-btn" data-action="toggle-rail" title="Toggle Sidebar  ⌘\">
+              <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path d="M10 4.5v15" /></svg>
+            </button>
+            <button class="icon-btn" data-action="new-tab" title="New Tab  ⌘T">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+          </div>
+          <div id="title" data-tauri-drag-region></div>
+        </div>
+        <div id="terms"></div>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
