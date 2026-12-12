@@ -158,7 +158,10 @@ async function newTab(cwd) {
     term.write(msg instanceof ArrayBuffer ? new Uint8Array(msg) : Uint8Array.from(msg));
   };
   try {
+    fit.fit(); // size the PTY right from the start; activate() only fits on the next frame
     tab.pty = await invoke("pty_spawn", { cols: term.cols, rows: term.rows, cwd: cwd ?? null, onData });
+    // Resizes during the spawn were dropped (no pty yet), so sync once.
+    invoke("pty_resize", { id: tab.pty, cols: term.cols, rows: term.rows });
   } catch (err) {
     term.write(`\x1b[31mtty8: could not start shell: ${err}\x1b[0m\r\n`);
   }
