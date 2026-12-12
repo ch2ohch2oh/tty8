@@ -3,10 +3,15 @@
 A minimal terminal workbench with a UI modelled on [tty7](https://github.com/l0ng-ai/tty7).
 Tauri 2 (Rust PTYs) + xterm.js (WebGL).
 
+> [!NOTE]
+> For learning purposes only, not a production terminal.
+
+![tty8 running nvim in dark mode](assets/screenshot.png)
+
 - Tab sidebar grouped by git repository, with branch and `+added −deleted`
 - Tab titles from the running program (agents like Claude Code / Codex get an avatar and their task title)
 - Status dot: pulsing while a command runs, ring when it finished in a background tab
-- Light/dark follows the system
+- Light / dark / system appearance (View → Appearance)
 
 ```sh
 npm install
@@ -15,7 +20,7 @@ npx tauri build   # .app / .dmg
 ```
 
 | Keys | |
-|---|---|
+| --- | --- |
 | ⌘T / ⌘W | new tab (in current dir) / close tab |
 | ⌘1…9, ⌘⇧[ ⌘⇧] | switch tabs |
 | ⌘\ or ⌘B | toggle sidebar |
