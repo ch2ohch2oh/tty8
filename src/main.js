@@ -56,8 +56,23 @@ const THEMES = {
   },
 };
 
+// Appearance: "system" | "light" | "dark", chosen in View → Appearance.
+// One resolved theme drives both the CSS (data-theme) and xterm's palette.
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-const currentTheme = () => THEMES[darkQuery.matches ? "dark" : "light"];
+let appearance = localStorage.getItem("tty8.appearance") || "system";
+const resolvedTheme = () => (appearance === "system" ? (darkQuery.matches ? "dark" : "light") : appearance);
+const currentTheme = () => THEMES[resolvedTheme()];
+
+function applyTheme() {
+  document.documentElement.dataset.theme = resolvedTheme();
+  for (const t of tabs) t.term.options.theme = currentTheme();
+}
+
+function setAppearance(mode) {
+  appearance = ["light", "dark"].includes(mode) ? mode : "system";
+  localStorage.setItem("tty8.appearance", appearance);
+  applyTheme();
+}
 
 // ── State ───────────────────────────────────────────────────────────────
 
@@ -447,9 +462,10 @@ function fitActive() {
 }
 new ResizeObserver(() => fitActive()).observe($terms);
 
-darkQuery.addEventListener("change", () => {
-  for (const t of tabs) t.term.options.theme = currentTheme();
-});
+darkQuery.addEventListener("change", applyTheme);
+
+// The menu applies the choice to the native window, then tells the page.
+listen("appearance", (e) => setAppearance(e.payload));
 
 listen("pty-exit", (e) => {
   const tab = tabs.find((t) => t.pty === e.payload);
@@ -458,6 +474,8 @@ listen("pty-exit", (e) => {
 
 // ── Boot ────────────────────────────────────────────────────────────────
 
+applyTheme();
+invoke("set_appearance", { mode: appearance });
 setRailWidth(prefs.railWidth);
 document.body.classList.toggle("rail-collapsed", prefs.railCollapsed);
 newTab();

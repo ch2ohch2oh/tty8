@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>tty8</title>
+    <script>
+      // Set the theme before first paint so a dark window never flashes light.
+      (() => {
+        const a = localStorage.getItem("tty8.appearance") || "system";
+        const dark = a === "dark" || (a === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>

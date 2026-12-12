@@ -17,8 +17,8 @@ use std::time::{Duration, Instant};
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
 use serde::Serialize;
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::menu::{Menu, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::menu::{CheckMenuItem, Menu, PredefinedMenuItem, Submenu};
+use tauri::{AppHandle, Emitter, Manager, State, Theme, Wry};
 
 struct Pane {
     master: Box<dyn MasterPty + Send>,
@@ -246,7 +246,36 @@ fn git_info(dir: &Path) -> Option<GitInfo> {
     Some(GitInfo { root, repo, branch, added, deleted })
 }
 
-fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+const APPEARANCES: [(&str, &str); 3] = [("system", "System"), ("light", "Light"), ("dark", "Dark")];
+
+/// The View → Appearance radio items, kept so their checkmarks can be updated.
+struct AppearanceItems(Vec<(&'static str, CheckMenuItem<Wry>)>);
+
+/// Applies "system" | "light" | "dark" to the native window and the menu.
+/// The webview's `prefers-color-scheme` follows the window's appearance.
+fn apply_appearance(app: &AppHandle, mode: &str) -> tauri::Result<()> {
+    let theme = match mode {
+        "light" => Some(Theme::Light),
+        "dark" => Some(Theme::Dark),
+        _ => None,
+    };
+    if let Some(window) = app.get_webview_window("main") {
+        window.set_theme(theme)?;
+    }
+    if let Some(items) = app.try_state::<AppearanceItems>() {
+        for (id, item) in &items.0 {
+            item.set_checked(*id == mode)?;
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn set_appearance(app: AppHandle, mode: String) -> Result<(), String> {
+    apply_appearance(&app, &mode).map_err(|e| e.to_string())
+}
+
+fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     // Tab shortcuts (⌘T, ⌘W, ⌘1…9) are handled by the page, so the menu
     // deliberately leaves ⌘W unbound instead of closing the window.
     let app_menu = Submenu::with_items(
@@ -281,7 +310,22 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &PredefinedMenuItem::fullscreen(app, None)?,
         ],
     )?;
-    Menu::with_items(app, &[&app_menu, &edit, &window])
+    let items = APPEARANCES
+        .iter()
+        .map(|(id, label)| {
+            CheckMenuItem::with_id(app, format!("appearance-{id}"), *label, true, *id == "system", None::<&str>)
+                .map(|item| (*id, item))
+        })
+        .collect::<tauri::Result<Vec<_>>>()?;
+    let appearance = Submenu::with_items(
+        app,
+        "Appearance",
+        true,
+        &items.iter().map(|(_, i)| i as &dyn tauri::menu::IsMenuItem<Wry>).collect::<Vec<_>>(),
+    )?;
+    let view = Submenu::with_items(app, "View", true, &[&appearance])?;
+    app.manage(AppearanceItems(items));
+    Menu::with_items(app, &[&app_menu, &edit, &view, &window])
 }
 
 fn main() {
@@ -292,6 +336,12 @@ fn main() {
             app.set_menu(menu)?;
             Ok(())
         })
+        .on_menu_event(|app, event| {
+            if let Some(mode) = event.id().as_ref().strip_prefix("appearance-") {
+                let _ = apply_appearance(app, mode);
+                let _ = app.emit("appearance", mode);
+            }
+        })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Destroyed = event {
                 let panes = window.state::<Arc<Panes>>();
@@ -300,7 +350,7 @@ fn main() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![pty_spawn, pty_write, pty_resize, pty_kill, pty_info])
+        .invoke_handler(tauri::generate_handler![pty_spawn, pty_write, pty_resize, pty_kill, pty_info, set_appearance])
         .run(tauri::generate_context!())
         .expect("error while running tty8");
 }
