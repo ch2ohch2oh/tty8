@@ -39,6 +39,24 @@ xterm.js  ⇄  Rust backend  ⇄  │  manager  ⇄  subsidiary  │  ⇄  shell
 The shell sees a real terminal. tty8 is everything on the manager end.
 Quitting tty8 closes the manager, so shells die.
 
+**vs Ghostty and tmux**
+
+Ghostty is the same shape as tty8: each tab owns a PTY in-process, so quitting
+kills the shells. It emulates natively (Zig, Metal) where tty8 uses xterm.js.
+
+tmux adds two things. A server process owns the PTYs and clients attach over a
+socket, so shells outlive the window. It also emulates each pane itself and
+redraws one combined screen to the outer terminal.
+
+```
+tty8:     xterm.js (emulator, webview) ⇄ Rust (pipe) ⇄ PTY ⇄ shell
+
+ghostty:  libghostty (emulator + Metal renderer)     ⇄ PTY ⇄ shell
+
+tmux:     terminal ⇄ client ⇄ socket ⇄ server (emulator per pane) ⇄ PTY ⇄ shell
+                                       └─────── survives detach / quit ───────┘
+```
+
 **Flows**
 
 | Flow | Path |
